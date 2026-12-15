@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="css/neon.css">
 </head>
 <body>
+<button id="sound" class="corner" type="button" aria-pressed="true">Sound on</button>
 <canvas id="drip" aria-hidden="true"></canvas>
 <canvas id="rain" aria-hidden="true"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -41,7 +42,10 @@
     <span class="l2" aria-hidden="true">HEAD</span>
   </h1>
   <p class="menu-sub" id="menuSub"></p>
-  <button id="start" class="start" type="button" autofocus>START</button>
+  <div class="menu-btns">
+    <button id="start" class="start" type="button" autofocus>START</button>
+    <button id="daily" class="daily" type="button"><span>DAILY SIGNAL</span><small id="dailySub"></small></button>
+  </div>
 </section>
 
 <section id="chapters" hidden aria-label="Chapter select">
@@ -76,6 +80,8 @@
 
 <div id="board" tabindex="0" role="grid" aria-label="Queens board. Arrow keys move, Space cycles a cell."></div>
 
+<p id="hint" aria-live="polite"></p>
+
 <section id="log" hidden aria-live="polite">
   <p class="terminal"><span class="head" id="logHead"></span><span id="logText"></span></p>
   <button id="logNext" type="button">Next puzzle ▸</button>
@@ -83,14 +89,18 @@
 
 <div class="bar">
   <button id="undo" type="button">Undo</button>
+  <button id="scan" type="button">Scan</button>
+  <button id="auto" type="button" aria-pressed="false">Auto ×</button>
   <button id="reset" type="button">Reset puzzle</button>
 </div>
 
 <ul class="rules">
   <li><b>Goal:</b> one bug in every row, every column and every colour zone.</li>
   <li><b>No touching:</b> two bugs can't be neighbours, even diagonally.</li>
-  <li><b>Mouse:</b> click a block to cycle empty → × → bug.</li>
-  <li><b>Keys:</b> arrows move, Space cycles, X marks, B places, Backspace clears.</li>
+  <li><b>Mouse or touch:</b> tap a block to cycle empty → × → bug. Drag to paint ×.</li>
+  <li><b>Keys:</b> arrows move, Space cycles, X marks, B places, Backspace clears, Z undoes, H scans.</li>
+  <li><b>Scan:</b> shows the next logical step and why. Each scan lowers your rank.</li>
+  <li><b>Auto ×:</b> placing a bug marks every block it rules out.</li>
 </ul>
 </main>
 
@@ -106,6 +116,8 @@
 <script src="js/rng.js"></script>
 <script src="js/generator.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hints.js"></script>
 <script src="js/story.js"></script>
 <script src="js/game.js"></script>
 <script src="js/screens.js"></script>

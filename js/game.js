@@ -8,8 +8,46 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 //   solved:   { "ch1:0": { time } }                   best time in seconds; this is what unlocks things
 //   progress: { "ch1:3": { cells, history, elapsed } } unfinished boards
 //   seen:     ["ch1:intro", "ch1:outro"]              story screens already shown
-let save = { solved: {}, progress: {}, seen: [] };
+//   daily:    { streak, best, last: "2026-12-15" }      daily-board streak
+//   settings: { sound, auto }
+// Board cells hold 0 empty, 1 ×, 2 bug, 3 × placed by the Auto × assist.
+const freshSave = () => ({
+  solved: {}, progress: {}, seen: [],
+  daily: { streak: 0, best: 0, last: "" },
+  settings: { sound: true, auto: false }
+});
+let save = freshSave();
 const persist = () => Storage.save(save);
+
+// Rank for one solve: S needs a fast, scan-free run. Par grows with the board's area.
+const RANKS = "SABC";
+function rankOf(n, secs, hints) {
+  const par = Math.round(n * n * 2.2);
+  if (!hints && secs <= par) return "S";
+  if (hints <= 1 && secs <= par * 2) return "A";
+  if (hints <= 3 && secs <= par * 4) return "B";
+  return "C";
+}
+const betterRank = (a, b) => (!a ? b : !b ? a : RANKS.indexOf(a) <= RANKS.indexOf(b) ? a : b);
+
+/* ---- Daily board: one generated puzzle per calendar day, the same for everyone. ---- */
+const fmtDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayKey = () => fmtDay(new Date());
+const dayBefore = day => { const d = new Date(day + "T12:00:00"); d.setDate(d.getDate() - 1); return fmtDay(d); };
+const DAILY_SIZES = [9, 6, 7, 7, 8, 8, 9];   // Sunday first: small early in the week, big at the weekend
+function dailySpec() {
+  const d = new Date();
+  return { day: fmtDay(d), size: DAILY_SIZES[d.getDay()], seed: d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
+}
+const streakNow = () => (save.daily.last === dayKey() || save.daily.last === dayBefore(dayKey()) ? save.daily.streak : 0);
+function bumpStreak(day) {
+  const d = save.daily;
+  if (d.last === day) return;
+  d.streak = d.last === dayBefore(day) ? d.streak + 1 : 1;
+  d.last = day;
+  d.best = Math.max(d.best, d.streak);
+  persist();
+}
 
 const keyOf = (ci, pi) => CHAPTERS[ci].id + ":" + pi;
 const puzzleData = p => (p.rows ? p : generate(p.size, p.seed));
@@ -20,14 +58,25 @@ const g = () => cur;
 
 function getGame(ci, pi) {
   const key = keyOf(ci, pi);
+  return games.get(key) || makeGame(key, ci, pi, puzzleData(CHAPTERS[ci].puzzles[pi]));
+}
+// The daily board lives outside the chapters: ci is -1 and `daily` holds its date.
+function getDailyGame() {
+  const { day, size, seed } = dailySpec(), key = "daily:" + day;
   if (games.has(key)) return games.get(key);
-  const { rows, sol } = puzzleData(CHAPTERS[ci].puzzles[pi]);
+  const game = makeGame(key, -1, 0, generate(size, seed));
+  game.daily = day;
+  return game;
+}
+
+function makeGame(key, ci, pi, { rows, sol }) {
   const n = rows.length, saved = save.progress[key], done = save.solved[key];
   const game = {
     key, ci, pi, n, sol,
     reg: toZones(rows),
     cells: saved ? saved.cells : rows.map(() => Array(n).fill(0)),
     history: saved ? saved.history : [],
+    hints: saved?.hints || 0,
     cur: [0, 0], elapsed: saved ? saved.elapsed : 0, startedAt: null,
     solved: !saved && !!done
   };
@@ -47,11 +96,11 @@ function stopClock(game) {
 function persistGame(game) {
   const key = game.key;
   if (game.solved) {
-    const t = seconds(game), best = save.solved[key]?.time;
-    save.solved[key] = { time: best === undefined ? t : Math.min(best, t) };
+    const t = seconds(game), prev = save.solved[key];
+    save.solved[key] = { time: prev ? Math.min(prev.time, t) : t, rank: betterRank(prev?.rank, game.rank) };
     delete save.progress[key];
-  } else if (game.history.length) {
-    save.progress[key] = { cells: game.cells, history: game.history, elapsed: seconds(game) * 1000 };
+  } else if (game.history.length || game.hints) {
+    save.progress[key] = { cells: game.cells, history: game.history, elapsed: seconds(game) * 1000, hints: game.hints };
   } else {
     delete save.progress[key];
   }
@@ -84,12 +133,16 @@ function build() {
   boardEl.textContent = "";
   boardEl.className = game.solved ? "done" : "";
   $("log").hidden = true;
+  hinted = null;
+  $("hint").textContent = "";
+  const powerOn = !game.solved && !reducedMotion();
   els = game.reg.map((row, r) => row.map((reg, c) => {
     const b = document.createElement("div");
-    b.className = "cell c" + reg;
+    b.className = "cell c" + reg + (powerOn ? " boot" : "");
+    b.style.setProperty("--d", (r + c) * 35 + "ms");   // power-on sweeps in from the top-left corner
     b.setAttribute("role", "gridcell");
     b.dataset.r = r; b.dataset.c = c;
-    b.addEventListener("animationend", e => { if (e.animationName !== "alarm") b.classList.remove("wave", "pop"); });
+    b.addEventListener("animationend", e => { if (e.animationName !== "alarm" && e.animationName !== "ping") b.classList.remove("wave", "pop", "boot"); });
     boardEl.append(b);
     return b;
   }));
@@ -103,6 +156,15 @@ function showCleared() {
   const b = document.createElement("b"), s = document.createElement("span");
   b.textContent = "SOLVED";
   s.textContent = `TIME ${clock(seconds(g()))} · RESET TO REPLAY`;
+  // This run's rank right after a solve; the best rank on a later visit.
+  const rank = g().rank || save.solved[g().key]?.rank;
+  if (rank) {
+    const k = document.createElement("i");
+    k.className = "rank r-" + rank;
+    k.textContent = rank;
+    k.setAttribute("aria-label", "Rank " + rank);
+    d.append(k);
+  }
   d.append(b, s);
   boardEl.append(d);
 }
@@ -111,7 +173,7 @@ function showCleared() {
 function finale(r0, c0) {
   const my = ++seq, game = g(), n = game.n;
   const later = (ms, fn) => setTimeout(() => { if (my === seq) fn(); }, ms);
-  const end = () => { boardEl.classList.remove("fizzle"); boardEl.classList.add("done"); showCleared(); onCleared(game, true); };
+  const end = () => { boardEl.classList.remove("fizzle"); boardEl.classList.add("done"); showCleared(); Sfx.win(); onCleared(game, true); };
   if (reducedMotion()) { later(400, end); return; }
   let maxD = 0;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) maxD = Math.max(maxD, Math.hypot(r - r0, c - c0) * 70);
@@ -120,8 +182,10 @@ function finale(r0, c0) {
   later(fizzleAt, () => {
     els.flat().forEach(b => { b.classList.remove("wave", "pop"); b.style.setProperty("--j", -Math.random() * .3 + "s"); });
     boardEl.classList.add("fizzle");
+    Sfx.glitch();
   });
   later(meltAt, () => {
+    Sfx.melt();
     els.forEach((row, r) => row.forEach(b => {
       later(r * rowGap + Math.random() * 220, () => {
         b.classList.add("melt");
@@ -134,10 +198,11 @@ function finale(r0, c0) {
 
 function update() {
   const game = g(), { count, bad } = conflicts(game);
-  const names = ["empty", "marked", "bug"];
+  const names = ["empty", "marked", "bug", "marked"];
   els.forEach((row, r) => row.forEach((b, c) => {
     const v = game.cells[r][c];
-    b.classList.toggle("x", v === 1);
+    b.classList.toggle("x", v === 1 || v === 3);
+    b.classList.toggle("auto", v === 3);
     b.classList.toggle("q", v === 2);
     b.classList.toggle("bad", bad.has(r + "," + c));
     b.classList.toggle("cur", game.cur[0] === r && game.cur[1] === c);
@@ -146,6 +211,7 @@ function update() {
   if (!game.solved && count === game.n && bad.size === 0) {
     game.solved = true;
     stopClock(game);
+    game.rank = rankOf(game.n, seconds(game), game.hints);
   }
   renderStatus(count, bad.size);
   renderTabs();
@@ -167,36 +233,162 @@ function renderStatus(count, badCount) {
   const t = clock(seconds(game));
   statusEl.className = game.solved ? "win" : "";
   statusEl.textContent = game.solved
-    ? `> SOLVED IN ${t}  ·  ${chapterDone(game.ci) ? "chapter memory restored" : "log fragment recovered"}`
-    : `> BUGS ${count}/${game.n}   TIME ${t}` + (badCount ? `   ${badCount} in conflict` : "");
+    ? `> SOLVED IN ${t}  ·  ${game.daily ? "daily signal decoded" : chapterDone(game.ci) ? "chapter memory restored" : "log fragment recovered"}`
+    : `> BUGS ${count}/${game.n}   TIME ${t}` + (game.hints ? `   SCANS ${game.hints}` : "") + (badCount ? `   ${badCount} in conflict` : "");
 }
 
 function renderTabs() {
-  const game = g(), total = CHAPTERS[game.ci].puzzles.length;
-  tabsEl.textContent = `CH${game.ci + 1} · ${game.pi + 1}/${total} · ${game.n}×${game.n}${game.solved ? " · solved" : ""}`;
+  const game = g(), tail = `${game.n}×${game.n}${game.solved ? " · solved" : ""}`;
+  tabsEl.textContent = game.daily
+    ? `DAILY SIGNAL · ${game.daily} · ${tail}`
+    : `CH${game.ci + 1} · ${game.pi + 1}/${CHAPTERS[game.ci].puzzles.length} · ${tail}`;
 }
 
-function setCell(r, c, v) {
-  const game = g();
-  if (game.solved || game.cells[r][c] === v) return;
-  if (!game.startedAt) game.startedAt = Date.now();
-  game.history.push([r, c, game.cells[r][c]]);
+/* ---- Moves. History entries are [row, col, previous value, group]; one undo takes back a whole
+   group, so a drag stroke or a bug plus its auto-× marks come off together. ---- */
+let gidSeq = Date.now();
+const isX = v => v === 1 || v === 3;
+const reaches = (game, a, b, r, c) =>
+  a === r || b === c || game.reg[a][b] === game.reg[r][c] || (Math.abs(a - r) <= 1 && Math.abs(b - c) <= 1);
+
+function record(game, r, c, v, gid) {
+  game.history.push([r, c, game.cells[r][c], gid]);
   game.cells[r][c] = v;
+}
+// Auto ×: mark every empty block a bug rules out.
+function autoMark(game, r0, c0, gid) {
+  for (let r = 0; r < game.n; r++) for (let c = 0; c < game.n; c++) {
+    if (game.cells[r][c] === 0 && reaches(game, r0, c0, r, c)) record(game, r, c, 3, gid);
+  }
+}
+// When a bug comes off, drop the auto marks that no remaining bug still explains.
+function autoClear(game, gid) {
+  const bugs = [];
+  for (let r = 0; r < game.n; r++) for (let c = 0; c < game.n; c++) if (game.cells[r][c] === 2) bugs.push([r, c]);
+  for (let r = 0; r < game.n; r++) for (let c = 0; c < game.n; c++) {
+    if (game.cells[r][c] === 3 && !bugs.some(([a, b]) => reaches(game, a, b, r, c))) record(game, r, c, 0, gid);
+  }
+}
+
+function setCell(r, c, v, gid = ++gidSeq) {
+  const game = g(), old = game.cells[r][c];
+  if (game.solved || old === v) return;
+  if (!game.startedAt) game.startedAt = Date.now();
+  clearHint();
+  record(game, r, c, v, gid);
+  if (v === 2 && save.settings.auto) autoMark(game, r, c, gid);
+  if (old === 2) autoClear(game, gid);
   update();
   persistGame(game);
-  if (v === 2 && game.sol[r] === c) ripple(r, c);
-  if (game.solved) finale(r, c);
+  if (v === 2) {
+    const right = game.sol[r] === c;
+    if (els[r][c].classList.contains("bad")) Sfx.bad();
+    else { Sfx.place(c); if (right) Sfx.good(c); }
+    if (right) ripple(r, c);
+  } else if (v === 0) Sfx.clear();
+  else Sfx.mark();
+  if (game.solved) {
+    if (game.daily) bumpStreak(game.daily);
+    finale(r, c);
+  }
 }
-const cycle = (r, c) => setCell(r, c, (g().cells[r][c] + 1) % 3);
+// empty → × → bug → empty. An auto × counts as a ×.
+const cycle = (r, c) => { const v = g().cells[r][c]; setCell(r, c, v === 0 ? 1 : v === 2 ? 0 : 2); };
 
-boardEl.addEventListener("click", e => {
+function undo() {
+  const game = g();
+  if (!game || game.solved || !game.history.length) return;
+  clearHint();
+  const gid = game.history.at(-1)[3];
+  do {
+    const [r, c, v] = game.history.pop();
+    game.cells[r][c] = v;
+  } while (gid != null && game.history.length && game.history.at(-1)[3] === gid);
+  update();
+  persistGame(game);
+  Sfx.clear();
+}
+
+// Turning Auto × on mid-board catches up on the bugs already placed.
+function setAuto(on) {
+  save.settings.auto = on;
+  $("auto").setAttribute("aria-pressed", String(on));
+  persist();
+  const game = g();
+  if (!on || !game || game.solved || $("game").hidden) return;
+  const gid = ++gidSeq, before = game.history.length;
+  for (let r = 0; r < game.n; r++) for (let c = 0; c < game.n; c++) if (game.cells[r][c] === 2) autoMark(game, r, c, gid);
+  if (game.history.length === before) return;
+  update();
+  persistGame(game);
+}
+
+/* ---- Scan: highlight the next logical step (js/hints.js) and explain it. Each scan costs rank. ---- */
+let hinted = null;
+function clearHint() {
+  if (!hinted) return;
+  hinted = null;
+  $("hint").textContent = "";
+  els.flat().forEach(b => b.classList.remove("hint", "ctx"));
+}
+function scan() {
+  const game = g();
+  if (!game || game.solved) return;
+  const h = findHint(game);
+  if (!h) return;
+  clearHint();
+  hinted = h;
+  game.hints++;
+  if (!game.startedAt) game.startedAt = Date.now();
+  (h.context || []).forEach(([r, c]) => els[r][c].classList.add("ctx"));
+  h.target.forEach(([r, c]) => els[r][c].classList.add("hint"));
+  $("hint").textContent = `> SCAN ${game.hints}: ${h.msg}`;
+  Sfx.hint();
+  persistGame(game);
+  renderStatus();
+}
+
+/* ---- Pointer input: a tap cycles one block; a drag paints × across empty blocks
+   (or wipes ×s, if the drag started on one). ---- */
+let drag = null;
+const cellAt = e => {
+  const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".cell");
+  return cell && boardEl.contains(cell) ? [+cell.dataset.r, +cell.dataset.c] : null;
+};
+function paint(r, c) {
+  const v = g().cells[r][c];
+  if (drag.to === 1 ? v === 0 : isX(v)) setCell(r, c, drag.to, drag.gid);
+}
+boardEl.addEventListener("pointerdown", e => {
   const cell = e.target.closest(".cell");
-  if (!cell) return;
-  const r = +cell.dataset.r, c = +cell.dataset.c;
-  g().cur = [r, c];
-  cycle(r, c);
+  if (!cell || e.button) return;
+  const r = +cell.dataset.r, c = +cell.dataset.c, v = g().cells[r][c];
+  drag = { id: e.pointerId, r, c, moved: false, to: v === 0 ? 1 : isX(v) ? 0 : null, gid: ++gidSeq };
+});
+addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const at = cellAt(e);
+  if (!at) return;
+  const [r, c] = at;
+  if (!drag.moved) {
+    if (r === drag.r && c === drag.c) return;
+    drag.moved = true;
+    if (drag.to !== null) paint(drag.r, drag.c);
+  }
+  if (drag.to !== null) paint(r, c);
+});
+addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  if (d.moved) return;
+  g().cur = [d.r, d.c];
+  cycle(d.r, d.c);
   update();
 });
+addEventListener("pointercancel", () => { drag = null; });
+// Stops the browser treating a quick swipe on the board as a fling, which would swallow the next tap.
+boardEl.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
 
 boardEl.addEventListener("keydown", e => {
   const game = g(), [r, c] = game.cur, n = game.n;
@@ -206,26 +398,25 @@ boardEl.addEventListener("keydown", e => {
     game.cur = [Math.min(n - 1, Math.max(0, r + moves[k][0])), Math.min(n - 1, Math.max(0, c + moves[k][1]))];
     update();
   } else if (k === " " || k === "Enter") cycle(r, c);
-  else if (k === "x" || k === "X") setCell(r, c, game.cells[r][c] === 1 ? 0 : 1);
+  else if (e.ctrlKey || e.metaKey || e.altKey) return;
+  else if (k === "x" || k === "X") setCell(r, c, isX(game.cells[r][c]) ? 0 : 1);
   else if ("qQbB".includes(k)) setCell(r, c, game.cells[r][c] === 2 ? 0 : 2);
   else if (k === "Backspace" || k === "Delete") setCell(r, c, 0);
+  else if (k === "h" || k === "H") scan();
+  else if (k === "z" || k === "Z") undo();
   else return;
   e.preventDefault();
 });
 
-$("undo").onclick = () => {
-  const game = g();
-  if (game.solved || !game.history.length) return;
-  const [r, c, v] = game.history.pop();
-  game.cells[r][c] = v;
-  update();
-  persistGame(game);
-};
+$("undo").onclick = undo;
+$("scan").onclick = scan;
+$("auto").onclick = () => setAuto(!save.settings.auto);
 // Replaying a solved board doesn't re-lock anything: the solve stays in save.solved.
 $("reset").onclick = () => {
   const game = g();
   game.cells = game.cells.map(row => row.map(() => 0));
   game.history = []; game.elapsed = 0; game.startedAt = null; game.solved = false;
+  game.hints = 0; game.rank = null;
   persistGame(game);
   build();
 };
