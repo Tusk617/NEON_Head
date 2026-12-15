@@ -312,3 +312,64 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .typing::after, .level-card .lock { animation: none; }
 }
+
+/* ---- Sound toggle, pinned to the corner on every screen ---- */
+.corner {
+  position: fixed; z-index: 6; font-size: 12px; padding: 5px 10px;
+  bottom: max(10px, env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right));
+  background: rgba(7, 6, 15, .85);
+}
+.corner[aria-pressed="false"] { color: var(--dim); border-color: rgba(127, 134, 168, .4); box-shadow: none; }
+
+/* ---- Menu: daily board button ---- */
+.menu-btns { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.daily {
+  display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 12px 26px;
+  color: #ffe9fb; border: 2px solid var(--hot); background: rgba(255, 43, 214, .08);
+  box-shadow: 0 0 10px rgba(255, 43, 214, .45), inset 0 0 10px rgba(255, 43, 214, .2);
+}
+.daily:hover { background: rgba(255, 43, 214, .2); box-shadow: 0 0 22px var(--hot), inset 0 0 14px rgba(255, 43, 214, .4); }
+.daily span { font-family: var(--display); font-size: clamp(11px, 3vw, 14px); letter-spacing: .12em; text-shadow: 0 0 8px var(--hot); }
+.daily small { font-size: 13px; color: var(--dim); letter-spacing: .1em; }
+
+/* ---- Screen change: a short power-up flash ---- */
+.enter { animation: enter .3s steps(6); }
+@keyframes enter {
+  0%  { opacity: 0; transform: translateY(10px); filter: brightness(2.4) saturate(2); }
+  40% { opacity: 1; transform: translate(-3px, 0); }
+  70% { transform: translate(2px, 0); filter: none; }
+}
+
+/* ---- Board power-on: blocks light up in a diagonal sweep ---- */
+.cell.boot { animation: bootin .32s steps(5) var(--d) both; }
+@keyframes bootin {
+  0%   { opacity: 0; transform: scale(.55); filter: brightness(3); }
+  60%  { opacity: 1; transform: scale(1.08); filter: brightness(1.8); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
+}
+/* Dragging paints ×, so the board must not scroll the page under a finger. */
+#board { touch-action: none; }
+.cell.x.auto::after { opacity: .38; }
+
+/* ---- Scan (hint) ---- */
+#hint { margin: 0; min-height: 1.5em; font-size: 15px; color: #fff7b0; text-shadow: 0 0 6px rgba(249, 248, 113, .6); }
+#hint:empty { display: none; }
+.cell.ctx { filter: brightness(1.55) saturate(1.2); }
+.cell.hint { outline: var(--px) solid #fff; outline-offset: 2px; z-index: 2; animation: ping .8s steps(2) infinite; }
+@keyframes ping { 50% { outline-color: transparent; filter: brightness(2.1); } }
+
+/* ---- Rank badge: on the solved overlay and on puzzle cards ---- */
+.rank { font-family: var(--display); font-style: normal; --rc: var(--dim); color: #fff; text-shadow: 0 0 4px var(--rc), 0 0 14px var(--rc); }
+.r-S { --rc: #f9f871; } .r-A { --rc: #00e5ff; } .r-B { --rc: #ff2bd6; } .r-C { --rc: #7f86a8; }
+.cleared .rank {
+  justify-self: center; font-size: clamp(30px, 10vw, 52px); line-height: 1; padding: 12px 14px 8px 18px;
+  border: 3px solid var(--rc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rc) 30%, transparent), inset 0 0 14px color-mix(in srgb, var(--rc) 35%, transparent);
+  animation: stamp .45s steps(5) .5s both;
+}
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.6) rotate(-12deg); } 100% { opacity: 1; transform: none; } }
+.level-card { position: relative; }
+.level-card .rank { position: absolute; top: 6px; right: 8px; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .cell.boot, .cell.hint, .cleared .rank { animation: none; }
+}

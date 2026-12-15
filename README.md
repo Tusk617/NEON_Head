@@ -14,6 +14,12 @@ Place one crown in every row, every column and every coloured zone, without lett
 - **Saved progress**: solved boards, best times, unfinished boards and story already seen all survive a reload.
 - A neon title screen with a robot eye that follows your cursor, pixel-art rain, CRT scanlines, a ripple when you place a correct crown, and a glitch-and-drip finale in red binary when you solve a board.
 - A timer, undo, reset, and full keyboard play.
+- **Daily Signal**: one extra generated board per calendar day, from the main menu, with a streak counter. It sits outside the story. Board size follows the weekday (6×6 on Monday up to 9×9 at the weekend).
+- **Scan**: a hint that shows the next logical step and says why. It first points out any bug or × that's wrong.
+- **Auto ×**: an optional assist that marks every block a new bug rules out. These marks are dimmer, and they clear themselves if the bug is removed.
+- **Drag to paint**: drag across the board to mark × on several blocks at once. One undo takes back a whole drag, or a bug together with its auto marks.
+- **Ranks**: every solve is ranked S, A, B or C on time and scans used. Par is 2.2 seconds per block; S needs par with no scans. The best rank shows on the puzzle card.
+- **Sound**: effects and a quiet rain ambience, all synthesised in the browser (no audio files). The **Sound** button in the bottom-right corner turns it off.
 
 ## Running it
 
@@ -29,7 +35,7 @@ The pixel fonts load from Google Fonts, so you need an internet connection to se
 
 **No touching:** two crowns can't be next to each other, not even diagonally.
 
-**Mouse or touch:** tap a block to cycle through empty → × → ♛. Use × to mark cells you've ruled out.
+**Mouse or touch:** tap a block to cycle through empty → × → ♛. Use × to mark cells you've ruled out. Drag to mark several at once; a drag that starts on a × wipes ×s instead.
 
 **Keyboard** (click the board first):
 
@@ -40,6 +46,8 @@ The pixel fonts load from Google Fonts, so you need an internet connection to se
 | X | Mark or unmark × |
 | Q | Place or remove ♛ |
 | Backspace / Delete | Clear the cell |
+| Z | Undo |
+| H | Scan (hint) |
 
 The timer starts on your first move.
 
@@ -78,7 +86,9 @@ Within a chapter, each puzzle unlocks when the one before it is solved. To open 
 | `js/story.js` | Chapters, story text and puzzle list |
 | `js/generator.js` | Puzzle generator, solution counter and `validateAll()` |
 | `js/rng.js` | Seeded random numbers |
-| `js/game.js` | The board: rules, input, animations, timer, saving each move |
+| `js/game.js` | The board: rules, input, animations, timer, ranks, the daily board, saving each move |
+| `js/hints.js` | The Scan hint logic |
+| `js/audio.js` | Synthesised sound effects and ambience |
 | `js/screens.js` | Menu → chapters → puzzles → game, unlocking, and the story screens |
 | `js/storage.js` | Where progress is saved (localStorage) |
 | `js/fx.js` | Pixel rain and the menu eye |
