@@ -2,253 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Queens puzzle</title>
-<meta name="claude:search" content="N.E.O.N Head is a Queens logic puzzle game in the style of LinkedIn Queens. It opens on a neon title screen where the O is a glowing red robot camera eye that follows your cursor, with a Start button. The game has a dark cyberpunk look: neon glowing colour blocks and pixel art rain falling over the screen. Place one crown in every row, column and coloured region so that no two queens touch, even diagonally. A correct queen sends a wave rippling across the blocks, and solving the puzzle makes the board glitch and drip away as red binary code. Three puzzles (5x5, 6x6, 7x7) with a timer, undo and keyboard play.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>N.E.O.N Head</title>
+<meta name="claude:search" content="N.E.O.N Head is a story-driven Queens logic puzzle game with a neon cyberpunk look. A severed robot head recovers its memory as the player solves puzzles: each solved board reveals a story log, and completing a chapter plays a story reveal and unlocks the next chapter. Puzzles are generated from fixed seeds with a unique solution. Pixel rain, a red robot eye that follows the cursor, glitch-and-drip solve animations, a timer, undo and keyboard play. Progress is saved.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap">
-<style>
-/* Layout idea: one centred column on a rain-soaked night; the neon board is the light source. Single dark theme by choice. */
-:root {
-  color-scheme: dark;
-  --bg: #07060f;
-  --ink: #e6f7ff;
-  --dim: #7f86a8;
-  --accent: #00e5ff;
-  --hot: #ff2bd6;
-  --bad: #ff1f3d;
-  --panel: #0f0d1f;
-  --display: "Press Start 2P", "Courier New", monospace;
-  --body: "Share Tech Mono", ui-monospace, Consolas, monospace;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
-body {
-  background:
-    radial-gradient(ellipse 70% 45% at 15% 0%, rgba(255, 43, 214, .18), transparent 70%),
-    radial-gradient(ellipse 60% 50% at 95% 100%, rgba(0, 229, 255, .14), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
-  color: var(--ink);
-  font-family: var(--body); font-size: 16px; line-height: 1.5;
-  padding: 32px 16px 56px;
-}
-/* CRT scanlines */
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5;
-  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
-}
-#rain {
-  position: fixed; inset: 0; width: 100%; height: 100%;
-  pointer-events: none; z-index: 10; image-rendering: pixelated;
-}
-main { position: relative; z-index: 1; max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-
-[hidden] { display: none !important; }
-
-/* ---- Main menu ---- */
-#menu {
-  position: relative; z-index: 1; min-height: calc(100vh - 88px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 44px; text-align: center;
-}
-.logo {
-  margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.1;
-  display: flex; flex-direction: column; align-items: center; gap: .4em;
-}
-.logo .l1 {
-  font-size: clamp(30px, 11vw, 76px); color: #ffe9fb; white-space: nowrap;
-  text-shadow: 0 0 4px var(--hot), 0 0 14px var(--hot), 0 0 32px var(--hot), 0 0 60px rgba(255, 43, 214, .5);
-  animation: flicker 7s infinite;
-}
-.logo .l2 {
-  font-size: clamp(18px, 6vw, 38px); color: #e6fdff; letter-spacing: .35em; padding-left: .35em;
-  text-shadow: 0 0 4px var(--accent), 0 0 12px var(--accent), 0 0 28px var(--accent);
-}
-.eye { width: 1em; height: 1em; vertical-align: -.1em; margin: 0 .04em; overflow: visible; }
-/* These style the shared #robot-eye symbol, so every copy of the eye animates. */
-.pupil { animation: scan 7s ease-in-out infinite; filter: drop-shadow(0 0 3px #ff1f3d) drop-shadow(0 0 12px #ff1f3d); }
-.iris { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.ticks { animation: spin 14s linear infinite; transform-origin: 50px 50px; }
-.pupil.tracking { animation: none; transition: transform .12s ease-out; }
-@keyframes scan {
-  0%, 18%, 100% { transform: translate(0, 0); }
-  28%, 45% { transform: translate(-8px, -1px); }
-  55%, 72% { transform: translate(8px, 2px); }
-  82%, 90% { transform: translate(0, 4px); }
-}
-@keyframes pulse { 50% { transform: scale(.8); } }
-@keyframes spin { to { transform: rotate(360deg); } }
-.menu-sub { color: var(--dim); letter-spacing: .22em; text-transform: uppercase; margin: -16px 0 0; font-size: 14px; }
-.start {
-  font-family: var(--display); font-size: clamp(16px, 4.5vw, 22px); letter-spacing: .15em;
-  padding: 18px 42px; color: #e6fdff; border: 2px solid var(--accent);
-  background: rgba(0, 229, 255, .08); text-shadow: 0 0 8px var(--accent);
-  box-shadow: 0 0 12px rgba(0, 229, 255, .6), inset 0 0 12px rgba(0, 229, 255, .3);
-  animation: throb 2s ease-in-out infinite;
-}
-.start:hover { background: rgba(0, 229, 255, .2); box-shadow: 0 0 26px var(--accent), inset 0 0 16px rgba(0, 229, 255, .5); }
-@keyframes throb { 50% { box-shadow: 0 0 24px rgba(0, 229, 255, .95), inset 0 0 18px rgba(0, 229, 255, .45); } }
-
-/* ---- Level select ---- */
-#levels {
-  position: relative; z-index: 1; min-height: calc(100vh - 88px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 32px; text-align: center;
-}
-.sel-title {
-  font-family: var(--display); font-weight: 400; font-size: clamp(16px, 5vw, 26px); margin: 0;
-  color: #e6fdff; letter-spacing: .1em;
-  text-shadow: 0 0 4px var(--accent), 0 0 12px var(--accent), 0 0 28px var(--accent);
-}
-.level-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; width: min(100%, 40rem); }
-.level-card {
-  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 14px;
-  text-transform: none; letter-spacing: normal; color: var(--ink);
-  background: rgba(10, 8, 24, .85); border: 1px solid rgba(255, 43, 214, .55);
-  box-shadow: 0 0 10px rgba(255, 43, 214, .3);
-  transition: transform .15s, box-shadow .15s, background .15s;
-}
-.level-card:hover { transform: translateY(-3px); background: rgba(255, 43, 214, .1); box-shadow: 0 0 22px rgba(255, 43, 214, .8); }
-.level-card .num { font-family: var(--display); font-size: 14px; color: #ffe9fb; text-shadow: 0 0 6px var(--hot), 0 0 14px var(--hot); }
-.level-card .size { color: var(--accent); font-size: 15px; }
-.level-card .state { color: var(--dim); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
-.level-card.solved { border-color: #39ff14; box-shadow: 0 0 10px rgba(57, 255, 20, .35); }
-.level-card.solved:hover { background: rgba(57, 255, 20, .08); box-shadow: 0 0 22px rgba(57, 255, 20, .75); }
-.level-card.solved .state { color: #b8ff9f; text-shadow: 0 0 6px #39ff14; }
-.preview { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; width: 100px; }
-.preview i {
-  aspect-ratio: 1; border-radius: 1px; border: 1px solid var(--c);
-  background: color-mix(in srgb, var(--c) 22%, #05040c); box-shadow: 0 0 3px var(--c);
-}
-.preview i.q { background: var(--c); box-shadow: 0 0 6px var(--c); }
-
-/* ---- Game header ---- */
-.lvl { margin: 0; color: var(--hot); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 6px rgba(255, 43, 214, .6); }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mini {
-  font-family: var(--display); font-size: clamp(16px, 4.5vw, 22px); font-weight: 400; margin: 0;
-  color: #ffe9fb; letter-spacing: .06em;
-  text-shadow: 0 0 4px var(--hot), 0 0 12px var(--hot), 0 0 28px var(--hot);
-  animation: flicker 6s infinite;
-}.tag { font-family: var(--body); color: var(--dim); margin: -8px 0 0; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
-@keyframes flicker {
-  0%, 18%, 22%, 62%, 64%, 100% { opacity: 1; }
-  20%, 63% { opacity: .55; }
-}
-
-.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-button {
-  font: inherit; font-size: 15px; color: var(--accent); background: rgba(0, 229, 255, .05);
-  border: 1px solid rgba(0, 229, 255, .5); border-radius: 2px; padding: 6px 14px; cursor: pointer;
-  text-transform: uppercase; letter-spacing: .08em;
-  box-shadow: 0 0 6px rgba(0, 229, 255, .25);
-  transition: box-shadow .15s, background .15s;
-}
-button:hover { background: rgba(0, 229, 255, .14); box-shadow: 0 0 12px rgba(0, 229, 255, .6); }
-button[aria-pressed="true"] {
-  color: #ffe9fb; border-color: var(--hot); background: rgba(255, 43, 214, .16);
-  box-shadow: 0 0 10px rgba(255, 43, 214, .7), inset 0 0 8px rgba(255, 43, 214, .35);
-}
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-#status {
-  margin: 0; min-height: 1.5em; font-size: 16px; font-variant-numeric: tabular-nums;
-  color: var(--accent); text-shadow: 0 0 6px rgba(0, 229, 255, .6); white-space: pre-wrap;
-}
-#status.win { color: #b8ff9f; text-shadow: 0 0 6px #39ff14, 0 0 16px #39ff14; }
-
-#board {
-  display: grid; gap: 7px;
-  grid-template-columns: repeat(var(--n), 1fr);
-  width: min(100%, calc(var(--n) * 66px));
-  padding: 10px; border-radius: 4px;
-  background: rgba(10, 8, 24, .85);
-  border: 1px solid rgba(255, 43, 214, .45);
-  box-shadow: 0 0 18px rgba(255, 43, 214, .35), inset 0 0 24px rgba(0, 229, 255, .08);
-  user-select: none; -webkit-user-select: none; touch-action: manipulation;
-}
-#board:focus { outline: none; }
-.cell {
-  aspect-ratio: 1; border-radius: 3px;
-  display: grid; place-items: center; position: relative; cursor: pointer;
-  background: color-mix(in srgb, var(--c) 20%, #05040c);
-  border: 1px solid var(--c);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 10px color-mix(in srgb, var(--c) 35%, transparent);
-  color: #fff; font-size: clamp(18px, 6vw, 30px); line-height: 1;
-  transition: background .15s, box-shadow .15s;
-}
-.cell:hover {
-  background: color-mix(in srgb, var(--c) 34%, #05040c);
-  box-shadow: 0 0 12px var(--c), inset 0 0 14px color-mix(in srgb, var(--c) 50%, transparent);
-}
-.cell.x::after { content: "×"; font-size: .7em; color: var(--c); opacity: .8; }
-.cell.q { background: color-mix(in srgb, var(--c) 42%, #05040c); }
-.cell.q::after { content: "♛"; text-shadow: 0 0 4px #fff, 0 0 10px var(--c), 0 0 20px var(--c); }
-.cell.bad { border-color: var(--bad); box-shadow: 0 0 10px var(--bad), inset 0 0 14px rgba(255, 31, 61, .6); animation: alarm .9s steps(2) infinite; }
-.cell.bad::after { text-shadow: 0 0 4px #fff, 0 0 12px var(--bad), 0 0 22px var(--bad); }
-@keyframes alarm { 50% { box-shadow: 0 0 3px var(--bad), inset 0 0 6px rgba(255, 31, 61, .3); } }
-#board:focus-visible .cell.cur { outline: 2px solid #fff; outline-offset: 2px; z-index: 1; }
-.c0 { --c: #ff2bd6; } .c1 { --c: #00e5ff; } .c2 { --c: #f9f871; } .c3 { --c: #39ff14; }
-.c4 { --c: #a855ff; } .c5 { --c: #ff8a00; } .c6 { --c: #4d7cff; }
-
-/* The ripple: each block bounces and flares after a delay set by its distance from the new queen. */
-.cell.wave { animation: bounce .6s cubic-bezier(.3, .7, .4, 1) var(--d) both; }
-@keyframes bounce {
-  0%   { transform: translateY(0) scale(1); }
-  30%  { transform: translateY(-10px) scale(1.08); filter: brightness(1.8);
-         box-shadow: 0 0 22px var(--c), 0 0 40px var(--c), inset 0 0 18px var(--c); }
-  60%  { transform: translateY(2px) scale(.97); }
-  100% { transform: translateY(0) scale(1); }
-}
-.cell.pop { animation: pop .4s ease-out both; }
-@keyframes pop {
-  0% { transform: scale(.8); }
-  60% { transform: scale(1.14); filter: brightness(2); box-shadow: 0 0 30px var(--c), 0 0 60px var(--c); }
-  100% { transform: scale(1); }
-}
-/* Solve finale: the board glitches red, then each block melts away into dripping binary. */
-#board { position: relative; transition: border-color .4s, box-shadow .4s; }
-#board.fizzle {
-  border-color: var(--bad);
-  box-shadow: 0 0 22px rgba(255, 31, 61, .7), inset 0 0 24px rgba(255, 31, 61, .25);
-  animation: shake .16s steps(2) infinite;
-}
-#board.fizzle .cell { --c: #ff1f3d; animation: glitch .14s steps(2) var(--j, 0s) infinite; }
-@keyframes shake { 50% { transform: translate(-2px, 1px); } }
-@keyframes glitch {
-  0%   { transform: translate(1px, -1px); filter: brightness(1.7); opacity: 1; }
-  50%  { transform: translate(-2px, 1px) skewX(4deg); filter: brightness(.6) hue-rotate(25deg); opacity: .6; }
-  100% { transform: translate(1px, 1px); opacity: .9; }
-}
-#board .cell.melt { animation: melt .55s ease-in forwards; }
-@keyframes melt {
-  0%   { opacity: 1; transform: none; filter: brightness(2.2); }
-  100% { opacity: 0; transform: translateY(16px) scaleY(.35); filter: blur(3px) brightness(.4); }
-}
-#board.done { border-color: rgba(255, 31, 61, .3); box-shadow: 0 0 10px rgba(255, 31, 61, .2); }
-#board.done .cell { opacity: 0; }
-.cleared {
-  position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center;
-  animation: boot .7s steps(7) both;
-}
-.cleared b {
-  font-family: var(--display); font-weight: 400; font-size: clamp(16px, 5vw, 24px); color: #e9ffe0;
-  text-shadow: 0 0 4px #39ff14, 0 0 14px #39ff14, 0 0 30px #39ff14;
-}
-.cleared span { color: var(--dim); font-size: 15px; letter-spacing: .1em; }
-@keyframes boot { 0% { opacity: 0; clip-path: inset(0 0 100% 0); } 100% { opacity: 1; clip-path: inset(0); } }
-#drip {
-  position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8;
-  filter: drop-shadow(0 0 4px rgba(255, 31, 61, .9));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cell.wave, .cell.pop, .cell.bad, .mini, .logo .l1, .pupil, .iris, .ticks, .start, #board.fizzle, #board.fizzle .cell, #board .cell.melt, .cleared { animation: none; }
-}
-
-.rules { color: var(--dim); margin: 0; padding: 0; list-style: none; font-size: 15px; display: grid; gap: 4px; }
-.rules b { color: var(--hot); font-weight: 400; text-shadow: 0 0 6px rgba(255, 43, 214, .6); }
-</style>
+<link rel="stylesheet" href="css/neon.css">
 </head>
 <body>
 <canvas id="drip" aria-hidden="true"></canvas>
@@ -282,22 +40,35 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
     <span class="l1" aria-hidden="true">N.E.<svg class="eye"><use href="#robot-eye"/></svg>.N</span>
     <span class="l2" aria-hidden="true">HEAD</span>
   </h1>
-  <p class="menu-sub">A Queens logic puzzle · 3 boards</p>
+  <p class="menu-sub" id="menuSub"></p>
   <button id="start" class="start" type="button" autofocus>START</button>
 </section>
 
-<section id="levels" hidden aria-label="Level select">
-  <h2 class="sel-title">SELECT LEVEL</h2>
-  <div class="level-grid" id="levelGrid"></div>
-  <button id="toMenu" type="button">Back to menu</button>
+<section id="chapters" hidden aria-label="Chapter select">
+  <h2 class="sel-title">MEMORY BANKS</h2>
+  <div class="level-grid" id="chapterGrid"></div>
+  <div class="sel-row">
+    <button id="toMenu" type="button">Back to menu</button>
+    <button id="wipe" class="danger" type="button">Erase progress</button>
+  </div>
+</section>
+
+<section id="puzzles" hidden aria-label="Puzzle select">
+  <h2 class="sel-title" id="puzzlesTitle"></h2>
+  <div class="level-grid" id="puzzleGrid"></div>
+  <ol id="logList" hidden aria-label="Recovered logs"></ol>
+  <div class="sel-row">
+    <button id="toChapters" type="button">Chapters</button>
+    <button id="logsBtn" type="button" aria-pressed="false">Logs</button>
+  </div>
 </section>
 
 <main id="game" hidden>
 <div class="top">
   <h2 class="mini" aria-label="N.E.O.N Head">N.E.<svg class="eye" aria-hidden="true"><use href="#robot-eye"/></svg>.N HEAD</h2>
-  <button id="toLevels" type="button">Levels</button>
+  <button id="toPuzzles" type="button">Puzzles</button>
 </div>
-<p class="tag">One crown per row · column · zone</p>
+<p class="tag">One bug per row · column · zone</p>
 
 <p class="lvl" id="tabs"></p>
 
@@ -305,417 +76,39 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 <div id="board" tabindex="0" role="grid" aria-label="Queens board. Arrow keys move, Space cycles a cell."></div>
 
+<section id="log" hidden aria-live="polite">
+  <p class="terminal"><span class="head" id="logHead"></span><span id="logText"></span></p>
+  <button id="logNext" type="button">Next puzzle ▸</button>
+</section>
+
 <div class="bar">
   <button id="undo" type="button">Undo</button>
   <button id="reset" type="button">Reset puzzle</button>
 </div>
 
 <ul class="rules">
-  <li><b>Goal:</b> one ♛ in every row, every column and every colour zone.</li>
-  <li><b>No touching:</b> two queens can't be neighbours, even diagonally.</li>
-  <li><b>Mouse:</b> click a block to cycle empty → × → ♛.</li>
-  <li><b>Keys:</b> arrows move, Space cycles, X marks, Q places, Backspace clears.</li>
+  <li><b>Goal:</b> one bug in every row, every column and every colour zone.</li>
+  <li><b>No touching:</b> two bugs can't be neighbours, even diagonally.</li>
+  <li><b>Mouse:</b> click a block to cycle empty → × → bug.</li>
+  <li><b>Keys:</b> arrows move, Space cycles, X marks, B places, Backspace clears.</li>
 </ul>
 </main>
 
-<script>
-const PUZZLES = [
-  { rows: ["CADBB", "CADBD", "CCDDD", "DDDDD", "DDDEE"], sol: [1, 3, 0, 2, 4] },
-  { rows: ["ABBBBB", "ABBBBB", "CCBBBB", "EEBBDD", "EEEEDF", "EEEEDF"], sol: [0, 3, 1, 4, 2, 5] },
-  { rows: ["AABBBBB", "ABBBBBB", "EEEECCE", "DEEEEEE", "DDEEEEE", "FFFFEEE", "FFFFEEG"], sol: [1, 3, 5, 0, 4, 2, 6] }
-];
+<section id="story" hidden aria-label="Story">
+  <svg class="eye" aria-hidden="true"><use href="#robot-eye"/></svg>
+  <p class="kicker" id="storyKicker"></p>
+  <h2 class="mini" id="storyTitle"></h2>
+  <p class="terminal" id="storyText" aria-live="polite"></p>
+  <button id="storyNext" type="button">Continue</button>
+</section>
 
-const $ = id => document.getElementById(id);
-const boardEl = $("board"), statusEl = $("status"), tabsEl = $("tabs");
-
-// One saved state per puzzle so switching tabs keeps progress.
-const games = PUZZLES.map(p => ({
-  n: p.rows.length, sol: p.sol,
-  reg: p.rows.map(r => [...r].map(ch => ch.charCodeAt(0) - 65)),
-  cells: p.rows.map(r => [...r].map(() => 0)),   // 0 empty, 1 x, 2 queen
-  history: [], cur: [0, 0], elapsed: 0, startedAt: null, solved: false
-}));
-let idx = 0, els = [];
-const g = () => games[idx];
-
-function conflicts(game) {
-  const { n, reg, cells } = game, qs = [], bad = new Set();
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (cells[r][c] === 2) qs.push([r, c]);
-  for (let i = 0; i < qs.length; i++) for (let j = i + 1; j < qs.length; j++) {
-    const [a, b] = qs[i], [c, d] = qs[j];
-    if (a === c || b === d || reg[a][b] === reg[c][d] || (Math.abs(a - c) <= 1 && Math.abs(b - d) <= 1)) {
-      bad.add(a + "," + b); bad.add(c + "," + d);
-    }
-  }
-  return { count: qs.length, bad };
-}
-
-const seconds = game => Math.floor((game.elapsed + (game.startedAt ? Date.now() - game.startedAt : 0)) / 1000);
-const clock = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-
-// Build the blocks once per puzzle; later updates only change classes so animations aren't cut off.
-let seq = 0;   // bumped to cancel a finale that's still playing
-
-function build() {
-  const game = g();
-  seq++;
-  boardEl.style.setProperty("--n", game.n);
-  boardEl.textContent = "";
-  boardEl.className = game.solved ? "done" : "";
-  els = game.reg.map((row, r) => row.map((reg, c) => {
-    const b = document.createElement("div");
-    b.className = "cell c" + reg;
-    b.setAttribute("role", "gridcell");
-    b.dataset.r = r; b.dataset.c = c;
-    b.addEventListener("animationend", e => { if (e.animationName !== "alarm") b.classList.remove("wave", "pop"); });
-    boardEl.append(b);
-    return b;
-  }));
-  update();
-  if (game.solved) showCleared();
-}
-
-function showCleared() {
-  const d = document.createElement("div");
-  d.className = "cleared";
-  const b = document.createElement("b"), s = document.createElement("span");
-  b.textContent = "SOLVED";
-  s.textContent = `TIME ${clock(seconds(g()))} · RESET TO REPLAY`;
-  d.append(b, s);
-  boardEl.append(d);
-}
-
-// Last queen placed: ripple, then the board glitches red and drips away as binary.
-function finale(r0, c0) {
-  const my = ++seq, n = g().n;
-  const later = (ms, fn) => setTimeout(() => { if (my === seq) fn(); }, ms);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    later(400, () => { boardEl.classList.add("done"); showCleared(); });
-    return;
-  }
-  let maxD = 0;
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) maxD = Math.max(maxD, Math.hypot(r - r0, c - c0) * 70);
-  const fizzleAt = maxD + 650, meltAt = fizzleAt + 800, rowGap = 120;
-
-  later(fizzleAt, () => {
-    els.flat().forEach(b => { b.classList.remove("wave", "pop"); b.style.setProperty("--j", -Math.random() * .3 + "s"); });
-    boardEl.classList.add("fizzle");
-  });
-  later(meltAt, () => {
-    els.forEach((row, r) => row.forEach(b => {
-      later(r * rowGap + Math.random() * 220, () => {
-        b.classList.add("melt");
-        drip(b.getBoundingClientRect());
-      });
-    }));
-  });
-  later(meltAt + n * rowGap + 1700, () => {
-    boardEl.classList.remove("fizzle");
-    boardEl.classList.add("done");
-    showCleared();
-  });
-}
-
-function update() {
-  const game = g(), { count, bad } = conflicts(game);
-  const names = ["empty", "marked", "queen"];
-  els.forEach((row, r) => row.forEach((b, c) => {
-    const v = game.cells[r][c];
-    b.classList.toggle("x", v === 1);
-    b.classList.toggle("q", v === 2);
-    b.classList.toggle("bad", bad.has(r + "," + c));
-    b.classList.toggle("cur", game.cur[0] === r && game.cur[1] === c);
-    b.setAttribute("aria-label", `Row ${r + 1}, column ${c + 1}, ${names[v]}`);
-  }));
-  if (!game.solved && count === game.n && bad.size === 0) {
-    game.solved = true;
-    if (game.startedAt) { game.elapsed += Date.now() - game.startedAt; game.startedAt = null; }
-  }
-  renderStatus(count, bad.size);
-  renderTabs();
-}
-
-function ripple(r0, c0) {
-  els.forEach((row, r) => row.forEach((b, c) => {
-    b.classList.remove("wave", "pop");
-    void b.offsetWidth;   // restart the animation if it's already running
-    if (r === r0 && c === c0) { b.classList.add("pop"); return; }
-    b.style.setProperty("--d", Math.hypot(r - r0, c - c0) * 70 + "ms");
-    b.classList.add("wave");
-  }));
-}
-
-function renderStatus(count, badCount) {
-  const game = g();
-  if (count === undefined) { const k = conflicts(game); count = k.count; badCount = k.bad.size; }
-  const t = clock(seconds(game));
-  statusEl.className = game.solved ? "win" : "";
-  statusEl.textContent = game.solved
-    ? `> SOLVED IN ${t}` + (games.every(x => x.solved) ? "  ·  all three cleared" : "  ·  pick another level")
-    : `> QUEENS ${count}/${game.n}   TIME ${t}` + (badCount ? `   ${badCount} in conflict` : "");
-}
-
-function renderTabs() {
-  const game = g();
-  tabsEl.textContent = `Level ${idx + 1} · ${game.n}×${game.n}${game.solved ? " · solved" : ""}`;
-}
-
-function renderLevels() {
-  const grid = $("levelGrid");
-  grid.textContent = "";
-  games.forEach((game, i) => {
-    const queens = game.cells.flat().filter(v => v === 2).length;
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "level-card" + (game.solved ? " solved" : "");
-    const preview = document.createElement("div");
-    preview.className = "preview";
-    preview.style.setProperty("--n", game.n);
-    game.reg.forEach((row, r) => row.forEach((reg, c) => {
-      const px = document.createElement("i");
-      px.className = "c" + reg + (game.cells[r][c] === 2 ? " q" : "");
-      preview.append(px);
-    }));
-    const num = document.createElement("span"), size = document.createElement("span"), state = document.createElement("span");
-    num.className = "num"; num.textContent = `LEVEL ${i + 1}`;
-    size.className = "size"; size.textContent = `${game.n} × ${game.n}`;
-    state.className = "state";
-    state.textContent = game.solved ? `✓ Solved · ${clock(seconds(game))}`
-      : game.history.length ? `In progress · ${queens}/${game.n}` : "New";
-    card.append(preview, num, size, state);
-    card.setAttribute("aria-label", `Level ${i + 1}, ${game.n} by ${game.n}, ${state.textContent}`);
-    card.onclick = () => play(i);
-    grid.append(card);
-  });
-}
-
-function switchTo(i) {
-  const old = g();
-  if (old.startedAt) { old.elapsed += Date.now() - old.startedAt; old.startedAt = null; }
-  idx = i;
-  const game = g();
-  if (!game.solved && game.history.length) game.startedAt = Date.now();
-  build();
-}
-
-function setCell(r, c, v) {
-  const game = g();
-  if (game.solved || game.cells[r][c] === v) return;
-  if (!game.startedAt) game.startedAt = Date.now();
-  game.history.push([r, c, game.cells[r][c]]);
-  game.cells[r][c] = v;
-  update();
-  if (v === 2 && game.sol[r] === c) ripple(r, c);
-  if (game.solved) finale(r, c);
-}
-const cycle = (r, c) => setCell(r, c, (g().cells[r][c] + 1) % 3);
-
-boardEl.addEventListener("click", e => {
-  const cell = e.target.closest(".cell");
-  if (!cell) return;
-  const r = +cell.dataset.r, c = +cell.dataset.c;
-  g().cur = [r, c];
-  cycle(r, c);
-  update();
-});
-
-boardEl.addEventListener("keydown", e => {
-  const game = g(), [r, c] = game.cur, n = game.n;
-  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-  const k = e.key;
-  if (moves[k]) {
-    game.cur = [Math.min(n - 1, Math.max(0, r + moves[k][0])), Math.min(n - 1, Math.max(0, c + moves[k][1]))];
-    update();
-  } else if (k === " " || k === "Enter") cycle(r, c);
-  else if (k === "x" || k === "X") setCell(r, c, game.cells[r][c] === 1 ? 0 : 1);
-  else if (k === "q" || k === "Q") setCell(r, c, game.cells[r][c] === 2 ? 0 : 2);
-  else if (k === "Backspace" || k === "Delete") setCell(r, c, 0);
-  else return;
-  e.preventDefault();
-});
-
-$("undo").onclick = () => {
-  const game = g();
-  if (game.solved || !game.history.length) return;
-  const [r, c, v] = game.history.pop();
-  game.cells[r][c] = v;
-  update();
-};
-$("reset").onclick = () => {
-  const game = g();
-  game.cells = game.cells.map(row => row.map(() => 0));
-  game.history = []; game.elapsed = 0; game.startedAt = null; game.solved = false;
-  build();
-};
-
-setInterval(() => { if (g().startedAt) renderStatus(); }, 500);
-
-/* ---- Red binary drip: streams of 0s and 1s pour out of each melting block and fall away. ---- */
-const drip = (() => {
-  const cv = $("drip"), ctx = cv.getContext("2d"), FS = 13;
-  let streams = [], running = false, last = 0, dpr = 1;
-  const bit = () => (Math.random() < .5 ? "0" : "1");
-  function size() {
-    dpr = devicePixelRatio || 1;
-    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
-  }
-  addEventListener("resize", size);
-  size();
-
-  function step(t) {
-    const dt = Math.min(.05, (t - last) / 1000); last = t;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ctx.font = `${FS}px "Share Tech Mono", ui-monospace, monospace`;
-    ctx.textAlign = "center";
-    for (const s of streams) {
-      s.age += dt;
-      if (s.age < s.delay) continue;
-      const a = s.age - s.delay, fade = 1 - a / s.life;
-      if (fade <= 0) { s.dead = true; continue; }
-      s.vy += s.g * dt; s.y += s.vy * dt;
-      if (Math.random() < .08) s.chars[Math.floor(Math.random() * s.len)] = bit();
-      for (let k = 0; k < s.len; k++) {
-        ctx.globalAlpha = fade * (1 - k / s.len);
-        ctx.fillStyle = k === 0 ? "#ffd6dc" : "#ff1f3d";
-        ctx.fillText(s.chars[k], s.x - scrollX, s.y - k * FS * s.stretch - scrollY);
-      }
-    }
-    ctx.globalAlpha = 1;
-    streams = streams.filter(s => !s.dead);
-    if (streams.length) requestAnimationFrame(step);
-    else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
-  }
-
-  return rect => {
-    const cols = Math.max(3, Math.floor(rect.width / 11));
-    for (let i = 0; i < cols; i++) {
-      const len = 3 + Math.floor(Math.random() * 6);
-      streams.push({
-        x: rect.left + scrollX + (i + .5) * rect.width / cols,
-        y: rect.top + scrollY + Math.random() * rect.height,
-        vy: 10 + Math.random() * 40, g: 200 + Math.random() * 260,
-        delay: Math.random() * .35, life: 1.3 + Math.random() * 1.3, age: 0,
-        len, stretch: .8 + Math.random() * .5, chars: Array.from({ length: len }, bit)
-      });
-    }
-    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
-  };
-})();
-
-/* ---- Menu eye follows the cursor; after 3s without movement it goes back to scanning. ---- */
-(() => {
-  const svg = document.querySelector("#menu .eye");
-  // Give the menu eye its own copy of the parts, so moving its pupil doesn't move the header eye.
-  svg.setAttribute("viewBox", "0 0 100 100");
-  svg.replaceChildren(...[...$("robot-eye").children].map(n => n.cloneNode(true)));
-  const pupil = svg.querySelector(".pupil"), MAX = 11;   // how far the pupil can travel inside the lens
-  let idle;
-  addEventListener("pointermove", e => {
-    if ($("menu").hidden) return;
-    const r = svg.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const dist = Math.hypot(dx, dy);
-    const k = dist ? MAX * Math.min(1, dist / (r.width * 3)) / dist : 0;
-    pupil.classList.add("tracking");
-    pupil.style.transform = `translate(${(dx * k).toFixed(2)}px, ${(dy * k).toFixed(2)}px)`;
-    clearTimeout(idle);
-    idle = setTimeout(() => { pupil.classList.remove("tracking"); pupil.style.transform = ""; }, 3000);
-  });
-})();
-
-/* ---- Screens: menu -> level select -> game. The clock only runs on the game screen. ---- */
-function show(name) {
-  const game = g();
-  if (name !== "game" && game.startedAt) { game.elapsed += Date.now() - game.startedAt; game.startedAt = null; }
-  ["menu", "levels", "game"].forEach(s => { $(s).hidden = s !== name; });
-  scrollTo(0, 0);
-  if (name === "levels") { renderLevels(); $("levelGrid").querySelector("button").focus({ preventScroll: true }); }
-  if (name === "menu") {
-    $("start").textContent = games.some(x => x.history.length) ? "CONTINUE" : "START";
-    $("start").focus({ preventScroll: true });
-  }
-}
-function play(i) {
-  idx = i;
-  show("game");
-  const game = g();
-  if (!game.solved && game.history.length) game.startedAt = Date.now();
-  build();
-  boardEl.focus({ preventScroll: true });
-}
-$("start").onclick = () => show("levels");
-$("toMenu").onclick = () => show("menu");
-$("toLevels").onclick = () => show("levels");
-
-build();
-
-/* ---- Pixel rain: drawn on a low-res canvas, then scaled up with hard pixel edges. ---- */
-(() => {
-  const PX = 3;                                   // one rain pixel = 3 screen pixels
-  const cv = $("rain"), ctx = cv.getContext("2d");
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const COLORS = ["#00e5ff", "#7fd8ff", "#ff2bd6", "#a855ff"];
-  let W = 0, H = 0, drops = [], splashes = [], last = 0;
-
-  const newDrop = top => ({
-    x: Math.floor(Math.random() * W),
-    y: top ? -Math.random() * H * .3 : Math.random() * H,
-    len: 3 + Math.floor(Math.random() * 5),
-    v: 55 + Math.random() * 70,                   // rain pixels per second
-    col: Math.random() < .8 ? COLORS[Math.floor(Math.random() * 2)] : COLORS[2 + Math.floor(Math.random() * 2)],
-    a: .2 + Math.random() * .35,
-    stop: H - Math.floor(Math.random() * H * .5)   // lands somewhere in the lower half
-  });
-
-  function resize() {
-    W = Math.ceil(innerWidth / PX); H = Math.ceil(innerHeight / PX);
-    cv.width = W; cv.height = H;
-    const count = Math.round(W * H / 380);
-    drops = Array.from({ length: count }, () => newDrop(false));
-    splashes = [];
-    if (still.matches) draw(0);
-  }
-
-  function draw(dt) {
-    ctx.clearRect(0, 0, W, H);
-    for (const d of drops) {
-      d.y += d.v * dt;
-      if (d.y >= d.stop) {
-        splashes.push({ x: d.x, y: Math.floor(d.stop), t: 0, col: d.col, a: d.a });
-        Object.assign(d, newDrop(true));
-      }
-      ctx.globalAlpha = d.a;
-      ctx.fillStyle = d.col;
-      const y = Math.floor(d.y);
-      ctx.fillRect(d.x, y - d.len, 1, d.len);
-      ctx.globalAlpha = Math.min(1, d.a + .35);
-      ctx.fillRect(d.x, y, 1, 1);                 // bright leading pixel
-    }
-    splashes = splashes.filter(s => (s.t += dt) < .28);
-    for (const s of splashes) {
-      const k = Math.floor(s.t / .07) + 1;        // splash spreads one pixel per step
-      ctx.globalAlpha = s.a * (1 - s.t / .28);
-      ctx.fillStyle = s.col;
-      ctx.fillRect(s.x - k, s.y - Math.max(0, 2 - k), 1, 1);
-      ctx.fillRect(s.x + k, s.y - Math.max(0, 2 - k), 1, 1);
-      if (k === 1) ctx.fillRect(s.x, s.y - 2, 1, 1);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function loop(t) {
-    const dt = Math.min(.05, (t - last) / 1000 || 0);
-    last = t;
-    if (!still.matches) draw(dt);
-    requestAnimationFrame(loop);
-  }
-
-  addEventListener("resize", resize);
-  still.addEventListener?.("change", resize);
-  resize();
-  requestAnimationFrame(loop);
-})();
-</script>
+<!-- Classic scripts, not modules, so the game still runs when index.html is opened straight from disk. Order matters. -->
+<script src="js/rng.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/story.js"></script>
+<script src="js/game.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/fx.js"></script>
 </body>
 </html>
