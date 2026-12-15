@@ -41,6 +41,10 @@ function show(name) {
   }
   if (name === "chapters") { renderChapters(); $("chapterGrid").querySelector("button:enabled")?.focus({ preventScroll: true }); }
   if (name === "puzzles") { renderPuzzles(); $("puzzleGrid").querySelector("button:enabled")?.focus({ preventScroll: true }); }
+  // The screen's pieces spring in one after another (js/motion.js). The board deals itself in.
+  const pieces = { menu: ".logo .l1, .logo .l2, .menu-sub, .menu-btns button", chapters: ".sel-title, .level-card, .sel-row button",
+    puzzles: ".sel-title, .level-card, .sel-row button", story: ":scope > *" }[name];
+  if (pieces) Motion.deal([...el.querySelectorAll(pieces)], name === "menu" ? 80 : 45);
 }
 
 function card(className, label, onClick, disabled) {

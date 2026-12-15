@@ -91,7 +91,9 @@ Within a chapter, each puzzle unlocks when the one before it is solved. To open 
 | `js/audio.js` | Synthesised sound effects and ambience |
 | `js/screens.js` | Menu → chapters → puzzles → game, unlocking, and the story screens |
 | `js/storage.js` | Where progress is saved (localStorage) |
-| `js/fx.js` | Pixel rain and the menu eye |
+| `js/scene.js` | The main-menu backdrop: the head in the ruins, drawn as one SVG |
+| `js/motion.js` | Spring physics for the board and menus: blocks, cards and buttons squash, tilt toward the cursor, hop and settle |
+| `js/fx.js` | Pixel rain and the eyes that follow the cursor |
 
 The scripts are plain `<script>` tags, not ES modules, because browsers block modules on pages opened from disk. They load in the order listed in `index.html`.
 

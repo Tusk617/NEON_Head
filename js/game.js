@@ -142,10 +142,12 @@ function build() {
     b.style.setProperty("--d", (r + c) * 35 + "ms");   // power-on sweeps in from the top-left corner
     b.setAttribute("role", "gridcell");
     b.dataset.r = r; b.dataset.c = c;
+    b.style.setProperty("--bob", -Math.random() * 3 + "s");   // each bug idles out of step with the others
     b.addEventListener("animationend", e => { if (e.animationName !== "alarm" && e.animationName !== "ping") b.classList.remove("wave", "pop", "boot"); });
     boardEl.append(b);
     return b;
   }));
+  Motion.attach(els, powerOn);
   update();
   if (game.solved) { showCleared(); onCleared(game, false); }
 }
@@ -225,6 +227,7 @@ function ripple(r0, c0) {
     b.style.setProperty("--d", Math.hypot(r - r0, c - c0) * 70 + "ms");
     b.classList.add("wave");
   }));
+  Motion.ripple(r0, c0);   // the hop itself; the classes above only add the flash
 }
 
 function renderStatus(count, badCount) {
@@ -275,18 +278,24 @@ function setCell(r, c, v, gid = ++gidSeq) {
   if (game.solved || old === v) return;
   if (!game.startedAt) game.startedAt = Date.now();
   clearHint();
+  const from = game.history.length;
   record(game, r, c, v, gid);
   if (v === 2 && save.settings.auto) autoMark(game, r, c, gid);
   if (old === 2) autoClear(game, gid);
   update();
   persistGame(game);
+  // Auto × marks that came or went with this move ripple outward from it.
+  for (const [ar, ac] of game.history.slice(from + 1))
+    Motion.kick(ar, ac, game.cells[ar][ac] ? "mark" : "clear", 60 + Math.hypot(ar - r, ac - c) * 35);
   if (v === 2) {
-    const right = game.sol[r] === c;
-    if (els[r][c].classList.contains("bad")) Sfx.bad();
+    const right = game.sol[r] === c, bad = els[r][c].classList.contains("bad");
+    if (bad) Sfx.bad();
     else { Sfx.place(c); if (right) Sfx.good(c); }
+    Motion.kick(r, c, bad ? "bad" : "bug");
+    Motion.thump(bad);
     if (right) ripple(r, c);
-  } else if (v === 0) Sfx.clear();
-  else Sfx.mark();
+  } else if (v === 0) { Sfx.clear(); Motion.kick(r, c, "clear"); }
+  else { Sfx.mark(); Motion.kick(r, c, "mark"); }
   if (game.solved) {
     if (game.daily) bumpStreak(game.daily);
     finale(r, c);
@@ -303,6 +312,7 @@ function undo() {
   do {
     const [r, c, v] = game.history.pop();
     game.cells[r][c] = v;
+    Motion.kick(r, c, "clear");
   } while (gid != null && game.history.length && game.history.at(-1)[3] === gid);
   update();
   persistGame(game);
@@ -341,7 +351,7 @@ function scan() {
   game.hints++;
   if (!game.startedAt) game.startedAt = Date.now();
   (h.context || []).forEach(([r, c]) => els[r][c].classList.add("ctx"));
-  h.target.forEach(([r, c]) => els[r][c].classList.add("hint"));
+  h.target.forEach(([r, c]) => { els[r][c].classList.add("hint"); Motion.kick(r, c, "mark"); });
   $("hint").textContent = `> SCAN ${game.hints}: ${h.msg}`;
   Sfx.hint();
   persistGame(game);

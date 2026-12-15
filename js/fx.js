@@ -6,18 +6,23 @@
   // Give the menu eye its own copy of the parts, so moving its pupil doesn't move the other eyes.
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.replaceChildren(...[...$("robot-eye").children].map(n => n.cloneNode(true)));
-  const pupil = svg.querySelector(".pupil"), MAX = 11;   // how far the pupil can travel inside the lens
+  // The logo eye and the eye of the head in the backdrop both follow the cursor.
+  const eyes = [svg, document.querySelector("#scene .sc-eye")].filter(Boolean)
+    .map(el => ({ el, pupil: el.querySelector(".pupil") }));
+  const MAX = 11;                                        // how far a pupil can travel inside its lens
   let idle;
   addEventListener("pointermove", e => {
     if ($("menu").hidden) return;
-    const r = svg.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const dist = Math.hypot(dx, dy);
-    const k = dist ? MAX * Math.min(1, dist / (r.width * 3)) / dist : 0;
-    pupil.classList.add("tracking");
-    pupil.style.transform = `translate(${(dx * k).toFixed(2)}px, ${(dy * k).toFixed(2)}px)`;
+    for (const { el, pupil } of eyes) {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      const k = dist ? MAX * Math.min(1, dist / (r.width * 3)) / dist : 0;
+      pupil.classList.add("tracking");
+      pupil.style.transform = `translate(${(dx * k).toFixed(2)}px, ${(dy * k).toFixed(2)}px)`;
+    }
     clearTimeout(idle);
-    idle = setTimeout(() => { pupil.classList.remove("tracking"); pupil.style.transform = ""; }, 3000);
+    idle = setTimeout(() => eyes.forEach(({ pupil }) => { pupil.classList.remove("tracking"); pupil.style.transform = ""; }), 3000);
   });
 })();
 

@@ -99,9 +99,9 @@ main { position: relative; z-index: 1; max-width: 34rem; margin: 0 auto; display
   text-transform: none; letter-spacing: normal; color: var(--ink);
   background: rgba(10, 8, 24, .85); border: 1px solid rgba(255, 43, 214, .55);
   box-shadow: 0 0 10px rgba(255, 43, 214, .3);
-  transition: transform .15s, box-shadow .15s, background .15s;
+  transition: box-shadow .15s, background .15s;
 }
-.level-card:hover { transform: translateY(-3px); background: rgba(255, 43, 214, .1); box-shadow: 0 0 22px rgba(255, 43, 214, .8); }
+.level-card:hover { background: rgba(255, 43, 214, .1); box-shadow: 0 0 22px rgba(255, 43, 214, .8); }
 .level-card .num { font-family: var(--display); font-size: 14px; color: #ffe9fb; text-shadow: 0 0 6px var(--hot), 0 0 14px var(--hot); }
 .level-card .size { color: var(--accent); font-size: 15px; }
 .level-card .state { color: var(--dim); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
@@ -211,20 +211,34 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .c4 { --c: #a855ff; } .c5 { --c: #ff8a00; } .c6 { --c: #4d7cff; }
 .c7 { --c: #dfe3ff; } .c8 { --c: #00ffa3; } .c9 { --c: #ff9ecf; }
 
-/* The ripple: each block bounces and flares after a delay set by its distance from the new queen. */
+/* The ripple: each block flares after a delay set by its distance from the new queen.
+   These keyframes are only the flash; the hop and squash are springs (js/motion.js). */
 .cell.wave { animation: bounce .6s steps(8) var(--d) both; }
 @keyframes bounce {
-  0%   { transform: translateY(0) scale(1); }
-  30%  { transform: translateY(-9px) scale(1.08); filter: brightness(1.8);
+  30%  { filter: brightness(1.8);
          box-shadow: 0 0 0 3px var(--c), 0 0 0 6px color-mix(in srgb, var(--c) 40%, transparent), inset 0 0 0 6px var(--c); }
-  60%  { transform: translateY(2px) scale(.97); }
-  100% { transform: translateY(0) scale(1); }
 }
 .cell.pop { animation: pop .4s steps(6) both; }
 @keyframes pop {
-  0% { transform: scale(.8); }
-  60% { transform: scale(1.14); filter: brightness(2); box-shadow: 0 0 0 4px var(--c), 0 0 0 9px color-mix(in srgb, var(--c) 40%, transparent); }
-  100% { transform: scale(1); }
+  60% { filter: brightness(2); box-shadow: 0 0 0 4px var(--c), 0 0 0 9px color-mix(in srgb, var(--c) 40%, transparent); }
+}
+
+/* Spring motion (js/motion.js) tilts blocks, cards, buttons, the board and the logo in 3D;
+   these set the viewing distance for each group. */
+#game, #menu { perspective: 1100px; }
+#board { perspective: 520px; }
+.level-grid, .menu-btns, .sel-row, .bar, .top, #log, #story { perspective: 700px; }
+/* The logo hangs in the air, swaying slowly. */
+.logo { animation: drift 7s ease-in-out infinite; }
+@keyframes drift {
+  0%, 100% { transform: translateY(-4px) rotate(-.8deg); }
+  50%      { transform: translateY(4px) rotate(.8deg); }
+}
+/* A placed bug never sits quite still. */
+.cell.q::after { animation: bob 3s ease-in-out var(--bob, 0s) infinite; }
+@keyframes bob {
+  0%, 100% { translate: 0 1.5px; rotate: -3deg; }
+  50%      { translate: 0 -1.5px; rotate: 3deg; }
 }
 /* Solve finale: the board glitches red, then each block melts away into dripping binary. */
 #board { position: relative; transition: border-color .4s, box-shadow .4s; }
@@ -263,7 +277,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cell.wave, .cell.pop, .cell.bad, .mini, .logo .l1, .pupil, .iris, .ticks, .start, #board.fizzle, #board.fizzle .cell, #board .cell.melt, .cleared { animation: none; }
+  .cell.wave, .cell.pop, .cell.q::after, .cell.bad, .logo, .mini, .logo .l1, .pupil, .iris, .ticks, .start, #board.fizzle, #board.fizzle .cell, #board .cell.melt, .cleared { animation: none; }
 }
 
 .rules { color: var(--dim); margin: 0; padding: 0; list-style: none; font-size: 15px; display: grid; gap: 4px; }
@@ -343,9 +357,9 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* ---- Board power-on: blocks light up in a diagonal sweep ---- */
 .cell.boot { animation: bootin .32s steps(5) var(--d) both; }
 @keyframes bootin {
-  0%   { opacity: 0; transform: scale(.55); filter: brightness(3); }
-  60%  { opacity: 1; transform: scale(1.08); filter: brightness(1.8); }
-  100% { opacity: 1; transform: scale(1); filter: none; }
+  0%   { opacity: 0; filter: brightness(3); }
+  60%  { opacity: 1; filter: brightness(1.8); }
+  100% { opacity: 1; filter: none; }
 }
 /* Dragging paints ×, so the board must not scroll the page under a finger. */
 #board { touch-action: none; }
@@ -372,4 +386,50 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   .enter, .cell.boot, .cell.hint, .cleared .rank { animation: none; }
+}
+
+/* ---- Menu backdrop (drawn by js/scene.js): the head in the ruins ---- */
+#scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--bg); }
+body:has(#menu[hidden]) #scene { display: none; }
+#scene svg { width: 100%; height: 100%; display: block; }
+/* Darkens the sky behind the logo and buttons, and the screen edges. */
+#scene::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 42% at 50% 34%, rgba(7, 6, 15, .62), transparent 75%),
+    radial-gradient(ellipse 120% 100% at 50% 55%, transparent 55%, rgba(4, 3, 10, .8));
+}
+/* Lift the menu so it sits in the sky, clear of the head. */
+#menu { justify-content: flex-start; padding-top: clamp(16px, 9vh, 110px); padding-bottom: 34vh; gap: clamp(24px, 4.5vh, 44px); }
+
+/* The blink: two shutter lids close over the lens, and the red light the eye throws goes out with them. */
+.sc-lid { transform-box: fill-box; transform: scaleY(0); animation: lid 7s steps(3) infinite; }
+.sc-lid-top { transform-origin: top; } .sc-lid-bot { transform-origin: bottom; }
+.sc-eyelight { animation: eyelight 7s steps(3) infinite; }
+@keyframes lid {
+  0%, 41%, 45%, 84%, 87%, 90%, 100% { transform: scaleY(0); }
+  43%, 85.5%, 88.5% { transform: scaleY(1); }
+}
+@keyframes eyelight {
+  0%, 41%, 45%, 84%, 87%, 90%, 100% { opacity: 1; }
+  43%, 85.5%, 88.5% { opacity: .15; }
+}
+.sc-neon { animation: neon 5s steps(1) infinite; }
+@keyframes neon { 0%, 100% { opacity: 1; } 8% { opacity: .2; } 10% { opacity: 1; } 12% { opacity: .3; } 14%, 60% { opacity: 1; } 61% { opacity: .5; } 63% { opacity: 1; } }
+.sc-crt { animation: crt 3.3s steps(1) infinite; }
+.sc-crt2 { animation: crt 2.1s steps(1) -1s infinite; }
+@keyframes crt { 0%, 100% { opacity: .9; } 30% { opacity: .55; } 33% { opacity: 1; } 70% { opacity: .75; } 72% { opacity: .3; } 74% { opacity: .95; } }
+.sc-blip { animation: blink 1.6s steps(2) infinite; }
+.sc-spark { animation: spark 2.9s steps(1) infinite; }
+@keyframes spark { 0%, 100% { opacity: 0; } 50% { opacity: 1; } 52% { opacity: 0; } 54% { opacity: 1; } 57% { opacity: 0; } 90% { opacity: 1; } 92% { opacity: 0; } }
+.sc-ripple { transform-box: fill-box; transform-origin: center; animation: ripple 3s linear infinite; }
+@keyframes ripple { 0% { transform: scale(.1); opacity: .7; } 100% { transform: scale(1.6); opacity: 0; } }
+.sc-fog { animation: fog 40s ease-in-out infinite alternate; }
+@keyframes fog { to { transform: translateX(-90px); } }
+.sc-drip { animation: drip 2.6s ease-in infinite; }
+@keyframes drip { 0%, 30% { transform: translateY(0); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(700px); opacity: .6; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-lid, .sc-eyelight, .sc-neon, .sc-crt, .sc-crt2, .sc-blip, .sc-spark, .sc-ripple, .sc-fog, .sc-drip { animation: none; }
+  .sc-spark, .sc-ripple, .sc-drip { opacity: 0; }
 }
